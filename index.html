@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信贷准入智能评估报告</title>
+    <style>
+        :root { --primary-color: #1F4E78; --danger-color: #e74c3c; --success-color: #2ecc71; --warning-color: #f39c12; --bg-gray: #f4f7f9; }
+        body { font-family: -apple-system, system-ui, sans-serif; background-color: var(--bg-gray); margin: 0; padding: 15px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        
+        /* 顶部装饰 */
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { font-size: 22px; color: var(--primary-color); margin: 10px 0; }
+        .header p { font-size: 13px; color: #999; }
+
+        .section-title { font-size: 16px; font-weight: bold; margin: 25px 0 12px; color: var(--primary-color); border-left: 5px solid var(--primary-color); padding-left: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 14px; margin-bottom: 6px; color: #555; font-weight: 500; }
+        select { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; background-color: #fff; outline: none; transition: 0.3s; }
+        select:focus { border-color: var(--primary-color); }
+
+        /* 结果区域 */
+        .result-card { margin-top: 30px; padding: 25px; border-radius: 15px; background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%); border: 1px solid #d6e4f1; position: relative; overflow: hidden; }
+        .result-card::after { content: 'INTERNAL REPORT'; position: absolute; top: 10px; right: -20px; transform: rotate(30deg); font-size: 10px; color: rgba(31,78,120,0.1); font-weight: bold; }
+        
+        .result-score { text-align: center; margin-bottom: 15px; }
+        .score-rank { font-size: 32px; font-weight: 900; color: var(--primary-color); }
+        
+        .result-item { margin-bottom: 15px; }
+        .result-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .result-value { font-size: 16px; font-weight: 600; color: #2c3e50; margin-top: 4px; }
+        .advice-text { background: #fff; padding: 12px; border-radius: 8px; border-left: 3px solid var(--danger-color); font-size: 14px; color: #555; line-height: 1.6; }
+
+        /* 转化按钮 */
+        .cta-container { margin-top: 25px; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); }
+        .btn-copy { display: block; width: 100%; padding: 16px; background: var(--primary-color); color: #fff; text-align: center; text-decoration: none; border: none; border-radius: 12px; font-size: 17px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-copy:active { transform: scale(0.98); background: #153a5a; }
+        
+        /* 复制成功的轻提示 */
+        #toast { visibility: hidden; min-width: 200px; background-color: #333; color: #fff; text-align: center; border-radius: 50px; padding: 12px; position: fixed; z-index: 1; left: 50%; bottom: 50px; transform: translateX(-50%); font-size: 14px; }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 50px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 50px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>信贷准入智能评估报告</h1>
+        <p>基于最新风控模型 · 实时匹配银行通道</p>
+    </div>
+
+    <div class="section-title">核心风险排查</div>
+    <div class="form-group">
+        <label>1. 征信逾期情况</label>
+        <select id="yuqi" onchange="calculate()">
+            <option value="1" selected>无逾期 (记录良好)</option>
+            <option value="2">两年内偶有1-2次 (已结清)</option>
+            <option value="3">连三累六 (严重逾期)</option>
+            <option value="4">当前有逾期未结清</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>2. 近半年征信查询</label>
+        <select id="chaxun" onchange="calculate()">
+            <option value="1">0-3次 (优)</option>
+            <option value="2" selected>4-8次 (良)</option>
+            <option value="3">9-15次 (紧)</option>
+            <option value="4">15次以上 (严重过爆)</option>
+        </select>
+    </div>
+
+    <div class="section-title">资产与进件资质</div>
+    <div class="form-group">
+        <label>3. 房产持有状态</label>
+        <select id="fangchan" onchange="calculate()">
+            <option value="1">全款房/红本在手</option>
+            <option value="2">按揭房 (月供中)</option>
+            <option value="4" selected>无房产</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>4. 营业执照与纳税</label>
+        <select id="tax" onchange="calculate()">
+            <option value="1">有执照+年纳税>1万</option>
+            <option value="2">有执照但纳税极少</option>
+            <option value="3" selected>无执照/非经营人群</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>5. 职业缴纳情况</label>
+        <select id="jiaona" onchange="calculate()">
+            <option value="1">公积金连续缴纳12月+</option>
+            <option value="2">仅社保连续缴纳12月+</option>
+            <option value="4" selected>无缴纳/自由职业</option>
+        </select>
+    </div>
+
+    <div class="result-card" id="resultCard">
+        <div class="result-score">
+            <div class="result-label">综合评估等级</div>
+            <div class="score-rank" id="rank">AA</div>
+        </div>
+        
+        <div class="result-item">
+            <div class="result-label">首选匹配路径</div>
+            <div id="res" class="result-value">分析中...</div>
+        </div>
+
+        <div class="result-item">
+            <div class="result-label">风控专家建议</div>
+            <div id="advice" class="advice-text">分析中...</div>
+        </div>
+    </div>
+
+    <div class="cta-container">
+        <button class="btn-copy" onclick="copyWechat()">复制微信号 · 领取提额方案</button>
+        <p style="font-size: 11px; color: #999; text-align: center; margin-top: 10px;">点击按钮自动复制微信号，去微信添加即可</p>
+    </div>
+</div>
+
+<div id="toast">✅ 微信号已复制，请去微信添加好友</div>
+
+<script>
+// --- 请在这里修改你的微信号 ---
+const MY_WECHAT = "chen-bowbow"; 
+
+function calculate() {
+    const y = document.getElementById('yuqi').value, 
+          c = document.getElementById('chaxun').value, 
+          f = document.getElementById('fangchan').value, 
+          t = document.getElementById('tax').value,
+          j = document.getElementById('jiaona').value;
+    
+    let rank = "B", res = "", adv = "";
+
+    if (y == "4") {
+        rank = "D"; res = "【当前逾期】进件拦截"; adv = "⚠️ 系统检测到您当前有逾期未结清，所有正规银行通道均已关闭。请立即处理欠款。";
+    } else if (y == "3" || c == "4") {
+        rank = "C-"; res = "【征信高危】建议封账"; adv = "⚠️ 查询过爆或有连三累六记录。目前属于银行拒件区，强行申请会越点越残。建议强行封账180天修复征信。";
+    } else {
+        if (f == "1" && t == "1") {
+            rank = "AAA"; res = "【优质经营贷】3.0%起"; adv = "✅ 您属于顶流优质客群，建议走银行经营贷通道，额度高、利息低、期限长。";
+        } else if (f == "1") {
+            rank = "AA"; res = "【房抵消费贷/房值贷】"; adv = "✅ 建议走红本消费抵押通道，无需营业执照即可下款。";
+        } else if (t == "1") {
+            rank = "A+"; res = "【小微企业税人贷】"; adv = "✅ 凭纳税额直接放大5-10倍。纯信用进件，不看公积金。";
+        } else if (j == "1") {
+            rank = "A"; res = "【银行公积金白领贷】"; adv = "✅ 优质工薪贷。利息3.2%-4.5%左右。建议先做信用贷，再做资产类产品。";
+        } else if (f == "2") {
+            rank = "B+"; res = "【按揭月供贷】"; adv = "✅ 凭本地按揭房产放大信用额度。建议选择股份制行，如招商、中信等。";
+        } else {
+            rank = "B"; res = "【基础消费贷/信用卡大额分期】"; adv = "✅ 建议避开高息网贷，优先配置主流银行信用卡大额专项分期产品。";
+        }
+    }
+
+    document.getElementById('rank').innerHTML = rank;
+    document.getElementById('res').innerHTML = res;
+    document.getElementById('advice').innerHTML = adv;
+}
+
+function copyWechat() {
+    const el = document.createElement('textarea');
+    el.value = MY_WECHAT;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+
+    var x = document.getElementById("toast");
+    x.className = "show";
+    setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+}
+
+window.onload = calculate;
+</script>
+</body>
+</html>
